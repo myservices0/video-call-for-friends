@@ -20,6 +20,15 @@
 .join-approval{display:grid;gap:8px;border:1px solid #4b729d;border-radius:12px;padding:10px;background:rgba(74,117,178,.12)}
 .join-approval p{margin:0;overflow-wrap:anywhere;font-size:13px}
 .join-approval .inline-actions button{flex:1}
+
+.tile.screen-sharing video{object-fit:contain;transform:none!important;background:#070b12}
+.tile.screen-sharing .tile-name{background:#0b1524e8}
+.video-grid.remote-presenting #remoteTile{grid-column:1/-1;grid-row:1;aspect-ratio:16/9;min-height:0}
+.video-grid.local-presenting:not(.remote-presenting) #localTile{grid-column:1/-1;grid-row:1;aspect-ratio:16/9;min-height:0}
+.video-grid.remote-presenting #localTile,.video-grid.local-presenting:not(.remote-presenting) #remoteTile{grid-column:1/-1;aspect-ratio:16/9;max-width:440px;width:100%;justify-self:center;min-height:0}
+#share[aria-pressed="true"]{background:#17394b;border-color:#39c4da;color:#9cefff}
+.share-tip{color:var(--muted);font-size:11px;line-height:1.45;margin:0 14px 10px}
+@media(max-width:600px){.video-grid.remote-presenting #localTile,.video-grid.local-presenting:not(.remote-presenting) #remoteTile{max-width:220px}}
 </style>
 </head>
 <body>
@@ -29,7 +38,7 @@
     <div class="nav-right"><span class="connection"><span id="netDot" class="dot"></span><span id="netText">Offline</span></span><span class="nav-label">Browser-to-browser</span><button id="settingsBtn" class="ghost" type="button" aria-label="Connection settings">⚙ Settings</button></div>
   </header>
   <section class="topline">
-    <div><div class="eyebrow">Your space to connect</div><h1>Talk together.</h1><p>Start a room, share a link, and talk from any supported browser.</p></div>
+    <div><div class="eyebrow">Your space to connect</div><h1>Talk together.</h1><p>Create a room, share a four-digit code, and talk on PC or phone.</p></div>
     <button id="topInvite" class="primary" type="button" disabled>＋ Invite friend</button>
   </section>
   <main class="layout">
@@ -39,7 +48,7 @@
         <label class="form-row"><span class="label">Display name</span><input id="name" type="text" maxlength="32" placeholder="Your name" autocomplete="nickname"></label>
         <div id="roomSetup" class="form-row">
           <button id="create" class="primary" type="button">＋ Create room</button>
-          <label class="form-row"><span class="label">Join with invite</span><input id="joinCode" placeholder="1234 or invite link" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="form-row"><span class="label">Join with room code</span><input id="joinCode" placeholder="Enter 4-digit code" inputmode="numeric" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
           <button id="join" type="button">Join room →</button>
         </div>
         <div id="roomActive" class="form-row" hidden>
@@ -52,18 +61,18 @@
           </div>
           <button id="leave" class="danger" type="button">Leave room</button>
         </div>
-        <div class="micro">For two people. Only approve people you expect. Share your four-digit code privately.</div>
+        <div class="micro">Two-person rooms. No sign-in or API key required. Only approve people you expect.</div>
       </div>
       <div class="group people">
         <span class="label">Participants <span id="count">0 / 2</span></span>
         <div class="person"><span id="meAvatar" class="avatar">Y</span><span class="person-info"><strong id="meName">You</strong><small id="mePresence">Not in room</small></span></div>
         <div class="person"><span id="themAvatar" class="avatar peer">?</span><span class="person-info"><strong id="themName">Friend</strong><small id="themPresence">Waiting for connection</small></span></div>
       </div>
-      <div class="group room-foot"><span class="dot" id="privacyDot"></span> Camera and mic start off.</div>
+      <div class="group room-foot"><span class="dot" id="privacyDot"></span> Camera, mic, and screen sharing start off.</div>
     </aside>
     <section class="panel stage" aria-label="Call">
       <div class="stage-head"><div><h2>Call studio</h2><span id="callPill" class="pill"><span class="dot"></span> Ready</span></div><span id="timer" class="timer">00:00</span></div>
-      <div class="video-grid">
+      <div class="video-grid" id="videoGrid">
         <div class="tile" id="localTile"><video id="localVideo" class="self" autoplay muted playsinline aria-label="Your camera"></video><div class="tile-avatar"><div id="bigMe" class="big-avatar">Y</div><strong id="localPlaceholder">Your camera is off</strong><small>Use camera or microphone controls below.</small></div><div class="tile-name"><strong id="localLabel">You</strong><span id="localMedia">Mic off • Cam off</span></div></div>
         <div class="tile remote" id="remoteTile"><video id="remoteVideo" autoplay muted playsinline aria-label="Friend's video"></video><audio id="remoteAudio" autoplay playsinline></audio><div class="tile-avatar"><div id="bigThem" class="big-avatar">?</div><strong id="remotePlaceholder">Waiting for a friend</strong><small id="remoteHelp">Share your room link to get connected.</small></div><div class="tile-name"><strong id="remoteLabel">Friend</strong><span id="remoteMedia">Offline</span></div></div>
       </div>
@@ -71,12 +80,14 @@
       <div class="call-controls" aria-label="Call controls">
         <button id="mic" class="control" type="button" aria-pressed="false"><span class="glyph">♩</span><span id="micText">Mic off</span></button>
         <button id="cam" class="control" type="button" aria-pressed="false"><span class="glyph">▣</span><span id="camText">Camera off</span></button>
+        <button id="share" class="control" type="button" aria-pressed="false" disabled><span class="glyph">▱</span><span id="shareText">Share screen</span></button>
         <button id="sound" class="control" type="button" aria-pressed="true"><span class="glyph">◖</span><span id="soundText">Sound on</span></button>
         <button id="call" class="primary control" type="button" disabled>Start call</button>
         <button id="hangup" class="danger control" type="button" hidden>End call</button>
       </div>
+      <p id="shareTip" class="share-tip" hidden></p>
       <div id="status" class="status-box" role="status" aria-live="polite">Create a room or join using a friend's invite.</div>
-      <div class="stage-foot"><span>PC · Phone · Quest browser</span><span id="deviceHint">Camera and microphone are optional.</span></div>
+      <div class="stage-foot"><span>PC · Phone</span><span id="deviceHint">No keys or accounts needed.</span></div>
     </section>
     <section class="panel chat" aria-label="Chat">
       <div class="panel-head"><h2>Room chat</h2><span id="chatPill" class="pill">Offline</span></div>
@@ -89,17 +100,29 @@
   </main>
   <footer class="help">Use an HTTPS page on a supported browser. <button id="helpBtn" class="ghost" style="min-height:36px;padding:6px 10px;font-size:11px" type="button">Connection help</button></footer>
 </div>
-<dialog id="settingsDialog"><h2>Connection settings</h2><p>Optional TURN relay for networks that block direct peer-to-peer connections. Enter credentials provided by your TURN service before creating or joining a room. These values are kept only in this page session.</p><label class="form-row"><span class="label">TURN URL</span><input id="turnUrl" placeholder="turn:relay.example.com:3478" spellcheck="false" autocomplete="off"></label><label class="form-row"><span class="label">Username</span><input id="turnUser" autocomplete="off"></label><label class="form-row"><span class="label">Credential</span><input id="turnPass" type="password" autocomplete="off"></label><div class="inline-actions"><button id="closeSettings" class="ghost" type="button">Cancel</button><button id="saveSettings" class="primary" type="button">Save settings</button></div></dialog>
-<dialog id="helpDialog"><h2>Get connected</h2><p><strong>PC & phone:</strong> open the HTTPS website in a recent Chrome, Edge, Firefox or Safari browser. Grant permission only when you choose to turn on a microphone or camera.</p><p><strong>Quest 3/3S:</strong> open the link in Meta Quest Browser. Voice and chat can work when browser microphone/WebRTC permissions are available. Video viewing is supported by compatible browsers; a headset's passthrough cameras may not be exposed as a webcam.</p><p><strong>Connection failed?</strong> Both users need to stay in the room. Some networks require a TURN relay. Configure one under Settings if necessary. Try the same Wi-Fi to rule out network restrictions.</p><p>Never share the invite code publicly. The host must approve a join request; both people must agree to the call.</p><button id="closeHelp" class="primary" type="button" style="width:100%">Got it</button></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+<dialog id="settingsDialog"><h2>Connection settings</h2><p>Nothing needs to be entered for normal use. Optional TURN relay settings are for networks that block direct peer-to-peer connections. If you have a relay service, enter its connection details here before joining. Values stay in this page session.</p><label class="form-row"><span class="label">TURN URL</span><input id="turnUrl" placeholder="turn:relay.example.com:3478" spellcheck="false" autocomplete="off"></label><label class="form-row"><span class="label">Username</span><input id="turnUser" autocomplete="off"></label><label class="form-row"><span class="label">Credential</span><input id="turnPass" type="password" autocomplete="off"></label><div class="inline-actions"><button id="closeSettings" class="ghost" type="button">Cancel</button><button id="saveSettings" class="primary" type="button">Save settings</button></div></dialog>
+<dialog id="helpDialog"><h2>Get connected</h2><p><strong>PC & phone:</strong> open the HTTPS website in a recent Chrome, Edge, Firefox or Safari browser. Grant permission only when you choose to turn on a microphone or camera.</p><p><strong>Screen sharing:</strong> during a call, click Share screen and choose a screen, window or tab in your browser. Your camera stops while you share; your microphone stays independent. Phones can watch screen shares, but most phone browsers cannot capture their own screen.</p><p><strong>Connection failed?</strong> Both users need to stay in the room. Some networks require a TURN relay. Configure one under Settings if necessary. Try the same Wi-Fi to rule out network restrictions.</p><p>Never share the invite code publicly. The host must approve a join request; both people must agree to the call.</p><button id="closeHelp" class="primary" type="button" style="width:100%">Got it</button></dialog>
 <script>
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const S={peer:null,conn:null,room:null,role:null,ready:false,connected:false,remoteName:'Friend',remoteState:{audio:false,video:false},local:{audio:null,video:null},mediaBusy:{audio:false,video:false},sound:true,soundBlocked:false,joinPending:null,call:null,pending:null,pc:null,remoteStream:null,remoteAudioStream:null,remoteVideoStream:null,ice:[],timer:0,callTimeout:0,connectTimeout:0,turn:null,epoch:0,leaving:false};
+const S={peer:null,conn:null,room:null,role:null,ready:false,connected:false,remoteName:'Friend',remoteState:{audio:false,video:false,screen:false},local:{audio:null,video:null},screen:null,screenPending:null,screenBusy:false,loadingLibrary:false,mediaBusy:{audio:false,video:false},sound:true,soundBlocked:false,joinPending:null,call:null,pending:null,pc:null,remoteStream:null,remoteAudioStream:null,remoteVideoStream:null,ice:[],timer:0,callTimeout:0,connectTimeout:0,turn:null,epoch:0,leaving:false};
 const SAFE_CODE=/^\d{4}$/;
 function randomCode(){const a=new Uint16Array(1);do{crypto.getRandomValues(a);}while(a[0]>=60000);return String(a[0]%10000).padStart(4,'0');}
-function roomPeerId(code){return 'riftcall-room-'+code;}
+// Scope rooms to the published website (root and /index.html are equivalent).
+const roomNamespace=(()=>{const u=new URL(location.href);const path=u.pathname.replace(/index\.html$/i,'').replace(/\/+$/,'');let hash=2166136261;for(const c of u.origin+path){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}return (hash>>>0).toString(36);})();
+function roomPeerId(code){return 'riftcall-v3-'+roomNamespace+'-'+code;}
+const unsupportedHeadset=/OculusBrowser|Meta Quest|PicoBrowser/i.test(navigator.userAgent);
+function shareSupported(){return !!navigator.mediaDevices?.getDisplayMedia&&!unsupportedHeadset;}
+function loadPeerLibrary(){
+  if(typeof Peer!=='undefined')return Promise.resolve(true);
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+  return (async()=>{for(const url of urls){if(typeof Peer!=='undefined')return true;
+    const script=document.createElement('script');script.src=url;script.async=true;
+    const loaded=await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);script.onload=script.onerror=null;if(typeof Peer==='undefined')script.remove();resolve(typeof Peer!=='undefined');};const timer=setTimeout(finish,6500);script.onload=finish;script.onerror=finish;document.head.append(script);});
+    if(loaded)return true;
+  }return false;})();
+}
 const DEFAULT_ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
 function randomHex(bytes=16){const a=new Uint8Array(bytes);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');}
 function normalizeName(s){return (typeof s==='string'?s:'').trim().replace(/[\u0000-\u001f\u007f]/g,'').slice(0,32)||'Guest';}
@@ -108,28 +131,36 @@ function initials(n){return n.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x
 function status(message,level=''){const el=$('status');el.textContent=message;el.dataset.level=level;}
 function network(text,kind=''){$('netText').textContent=text;$('netDot').className='dot'+(kind?' '+kind:'');}
 function liveTrack(kind){const t=S.local[kind];return t&&t.readyState==='live'?t:null;}
+function liveScreen(){return S.screen?.readyState==='live'?S.screen:null;}
+function outgoingTrack(kind){return kind==='video'?(liveScreen()||liveTrack('video')):liveTrack(kind);}
 function roomLink(){const u=new URL(location.href);u.hash='room='+encodeURIComponent(S.room);return u.href;}
 function config(){return {iceServers:S.turn?[...DEFAULT_ICE,S.turn]:DEFAULT_ICE};}
 function setPill(id,text){$(id).textContent=text;}
 function callStage(){return S.call?.stage||'idle';}
 function update(){
-  const joined=!!S.room,connected=S.connected,stage=callStage(),localMic=!!liveTrack('audio'),localCam=!!liveTrack('video');
-  $('roomSetup').hidden=joined;$('roomActive').hidden=!joined;$('roomCode').textContent=S.room||'';
-  $('name').disabled=false;$('create').disabled=joined;$('join').disabled=joined;$('copy').disabled=!S.ready;$('copyCode').disabled=!S.ready;$('topInvite').disabled=!S.ready;
+  const joined=!!S.room,connected=S.connected,stage=callStage(),localMic=!!liveTrack('audio'),localCam=!!liveTrack('video'),sharing=!!liveScreen();
+  $('roomSetup').hidden=joined;$('roomActive').hidden=!joined;$('roomCode').textContent=S.role==='host'&&!S.ready?'····':S.room||'';
+  $('name').disabled=false;$('create').disabled=joined||S.loadingLibrary||unsupportedHeadset;$('join').disabled=joined||S.loadingLibrary||unsupportedHeadset;$('copy').disabled=!S.ready;$('copyCode').disabled=!S.ready;$('topInvite').disabled=!S.ready;
   $('joinApproval').hidden=!S.joinPending;$('joinName').textContent=S.joinPending?.name||'Guest';
   $('settingsBtn').disabled=joined;$('roomPill').textContent=joined?(S.ready?(connected?'Connected':S.joinPending?'Join request':'Waiting'):S.conn?.open?'Awaiting approval':'Connecting…'):'Not joined';
   $('count').textContent=(connected?2:joined?1:0)+' / 2';
   const nm=myName(),remote=connected?S.remoteName:'Friend';
   $('meName').textContent=nm+' (you)';$('meAvatar').textContent=initials(nm);$('bigMe').textContent=initials(nm);$('localLabel').textContent=nm+' (you)';
   $('mePresence').textContent=joined?'In room':'Not in room';$('themName').textContent=remote;$('themAvatar').textContent=connected?initials(remote):'?';$('bigThem').textContent=connected?initials(remote):'?';$('remoteLabel').textContent=remote;
-  $('themPresence').textContent=connected?'Connected':'Waiting for connection';$('privacyDot').className=localMic||localCam?'dot pending':'dot';
-  $('mic').setAttribute('aria-pressed',String(localMic));$('cam').setAttribute('aria-pressed',String(localCam));$('micText').textContent=localMic?'Mic on':'Mic off';$('camText').textContent=localCam?'Camera on':'Camera off';$('mic').disabled=S.mediaBusy.audio;$('cam').disabled=S.mediaBusy.video;
+  $('themPresence').textContent=connected?'Connected':'Waiting for connection';$('privacyDot').className=localMic||localCam||sharing?'dot pending':'dot';
+  $('mic').setAttribute('aria-pressed',String(localMic));$('cam').setAttribute('aria-pressed',String(localCam));$('micText').textContent=localMic?'Mic on':'Mic off';$('camText').textContent=localCam?'Camera on':'Camera off';$('mic').disabled=S.mediaBusy.audio||unsupportedHeadset;$('cam').disabled=S.mediaBusy.video||S.screenBusy||sharing||unsupportedHeadset;
+  $('share').disabled=stage!=='active'||S.screenBusy||S.mediaBusy.video||!shareSupported();$('share').setAttribute('aria-pressed',String(sharing));
+  $('shareText').textContent=S.screenBusy?'Please wait…':sharing?'Stop sharing':'Share screen';
+  $('shareTip').hidden=stage!=='active'||shareSupported();$('shareTip').textContent='Screen capture is unavailable in this browser. You can still view shared screens. Share from a supported PC browser.';
+  $('cam').title=sharing?'Stop sharing to turn your camera back on':'';
   $('sound').setAttribute('aria-pressed',String(S.sound));$('soundText').textContent=S.soundBlocked&&S.sound?'Enable sound':S.sound?'Sound on':'Sound off';
-  $('localTile').classList.toggle('video-on',localCam);$('localPlaceholder').textContent=localCam?'Camera on':'Your camera is off';
-  $('localMedia').textContent='Mic '+(localMic?'on':'off')+' • Cam '+(localCam?'on':'off');
+  $('localTile').classList.toggle('video-on',localCam||sharing);$('localTile').classList.toggle('screen-sharing',sharing);$('localPlaceholder').textContent=localCam?'Camera on':'Your camera is off';
+  $('localMedia').textContent='Mic '+(localMic?'on':'off')+' • '+(sharing?'Sharing':('Cam '+(localCam?'on':'off')));
   const remoteCam=stage==='active'&&S.remoteState.video&&!!S.remoteStream?.getVideoTracks().some(t=>t.readyState==='live');
-  $('remoteTile').classList.toggle('video-on',remoteCam);$('remotePlaceholder').textContent=!connected?'Waiting for a friend':stage==='active'?'Camera is off':'Ready to call';$('remoteHelp').textContent=!connected?'Share your room link to get connected.':stage==='active'?'You can keep talking with video off.':'Start a call when you’re ready.';
-  $('remoteMedia').textContent=connected?(stage==='active'?'Mic '+(S.remoteState.audio?'on':'off')+' • Cam '+(S.remoteState.video?'on':'off'):'Connected'):'Offline';
+  const remoteSharing=remoteCam&&S.remoteState.screen;
+  $('remoteTile').classList.toggle('video-on',remoteCam);$('remoteTile').classList.toggle('screen-sharing',remoteSharing);
+  $('videoGrid').classList.toggle('remote-presenting',remoteSharing);$('videoGrid').classList.toggle('local-presenting',sharing);$('remotePlaceholder').textContent=!connected?'Waiting for a friend':stage==='active'?'Camera is off':'Ready to call';$('remoteHelp').textContent=!connected?'Share your room link to get connected.':stage==='active'?'You can keep talking with video off.':'Start a call when you’re ready.';
+  $('remoteMedia').textContent=connected?(stage==='active'?'Mic '+(S.remoteState.audio?'on':'off')+' • '+(S.remoteState.screen?'Sharing':('Cam '+(S.remoteState.video?'on':'off'))):'Connected'):'Offline';
   $('call').hidden=stage!=='idle';$('call').disabled=!connected||!!S.pending;$('hangup').hidden=stage==='idle';$('hangup').textContent=stage==='outgoing'?'Cancel call':'End call';
   const callLabel={idle:'Ready',outgoing:'Calling…',negotiating:'Connecting…',active:'In call'}[stage]||'Ready';$('callPill').textContent=callLabel;
   $('incoming').hidden=!S.pending;$('incomingText').textContent=(connected?remote:'Friend')+' is calling you.';
@@ -149,15 +180,15 @@ function trimMessages(){const box=$('messages');while(box.children.length>301)bo
 function clearChat(){for(const child of Array.from($('messages').children))if(child.id!=='chatEmpty')child.remove();$('chatEmpty').hidden=false;}
 function sendPacket(packet){if(!S.conn||!S.connected||!S.conn.open)return false;try{S.conn.send({v:1,...packet});return true;}catch(e){status('Could not send. Check your connection.','error');return false;}}
 function sendPresence(){sendPacket({type:'hello',name:myName()});sendMediaState();}
-function sendMediaState(){sendPacket({type:'media-state',audio:!!liveTrack('audio'),video:!!liveTrack('video')});}
+function sendMediaState(){sendPacket({type:'media-state',audio:!!liveTrack('audio'),video:!!outgoingTrack('video'),screen:!!liveScreen()});}
 async function attachTrack(kind){
   const pc=S.pc;if(!pc||pc.signalingState==='closed')return;
   const tx=pc.getTransceivers().find(t=>t.receiver.track.kind===kind);
-  if(tx){try{await tx.sender.replaceTrack(liveTrack(kind));}catch(e){status('Unable to update '+kind+' for this call. Try turning it off and on.','error');}}
+  if(tx){try{await tx.sender.replaceTrack(outgoingTrack(kind));}catch(e){status('Unable to update '+kind+' for this call. Try turning it off and on.','error');}}
 }
-function refreshLocalVideo(){const camera=liveTrack('video');$('localVideo').srcObject=camera?new MediaStream([camera]):null;if(camera)$('localVideo').play().catch(()=>{});update();}
+function refreshLocalVideo(){const camera=outgoingTrack('video');$('localVideo').srcObject=camera?new MediaStream([camera]):null;if(camera)$('localVideo').play().catch(()=>{});update();}
 async function toggleMedia(kind){
-  if(S.mediaBusy[kind])return;const current=liveTrack(kind);
+  if(S.mediaBusy[kind]||unsupportedHeadset||(kind==='video'&&(liveScreen()||S.screenBusy)))return;const current=liveTrack(kind);
   if(current){S.local[kind]=null;current.stop();await attachTrack(kind);refreshLocalVideo();sendMediaState();status(kind==='audio'?'Microphone turned off.':'Camera turned off.');return;}
   if(!navigator.mediaDevices?.getUserMedia){status('Microphone and camera require a supported HTTPS browser.','error');return;}
   S.mediaBusy[kind]=true;const epoch=S.epoch;update();status(kind==='audio'?'Allow microphone access in your browser.':'Allow camera access in your browser.');
@@ -168,10 +199,47 @@ async function toggleMedia(kind){
     stream.getTracks().filter(t=>t!==track).forEach(t=>t.stop());S.local[kind]=track;
     track.onended=()=>{if(S.local[kind]===track){S.local[kind]=null;attachTrack(kind);refreshLocalVideo();sendMediaState();status((kind==='audio'?'Microphone':'Camera')+' disconnected.','error');}};
     await attachTrack(kind);refreshLocalVideo();sendMediaState();status(kind==='audio'?'Microphone on.':'Camera on.','ok');
-  }catch(e){if(epoch!==S.epoch)return;const what=kind==='audio'?'Microphone':'Camera';const reason=e.name==='NotAllowedError'?'Permission denied. Enable it in your browser settings.':e.name==='NotFoundError'||e.name==='DevicesNotFoundError'?'No compatible device was found. Quest passthrough cameras may not be available to websites.':e.name==='NotReadableError'?'Device busy or unavailable. Close other apps and try again.':'Device unavailable. You can still use chat and the other media control.';status(what+': '+reason,'error');}
+  }catch(e){if(epoch!==S.epoch)return;const what=kind==='audio'?'Microphone':'Camera';const reason=e.name==='NotAllowedError'?'Permission denied. Enable it in your browser settings.':e.name==='NotFoundError'||e.name==='DevicesNotFoundError'?'No compatible device was found.':e.name==='NotReadableError'?'Device busy or unavailable. Close other apps and try again.':'Device unavailable. You can still use chat and the other media control.';status(what+': '+reason,'error');}
   finally{S.mediaBusy[kind]=false;update();}
 }
-function stopDevices(){for(const k of ['audio','video']){const t=S.local[k];S.local[k]=null;if(t)t.stop();}refreshLocalVideo();}
+async function stopShare(message='Screen sharing stopped.'){
+  const track=S.screen;if(!track)return;
+  S.screen=null;track.stop();S.screenBusy=true;refreshLocalVideo();sendMediaState();
+  const epoch=S.epoch;try{await attachTrack('video');if(epoch===S.epoch)status(message,'ok');}
+  finally{S.screenBusy=false;update();}
+}
+async function toggleShare(){
+  if(S.screenBusy||S.mediaBusy.video)return;
+  if(liveScreen()){await stopShare();return;}
+  if(callStage()!=='active'||!S.pc)return;
+  if(!shareSupported()){status('This browser cannot share its screen. Use a supported PC browser.','error');return;}
+  S.screenBusy=true;const epoch=S.epoch,pc=S.pc;let track=null;update();status('Choose which screen, window or tab to share.');
+  try{
+    // Must run directly from a user click; the browser controls what is shared.
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:18,max:30}},audio:false});
+    track=stream.getVideoTracks()[0];stream.getTracks().filter(t=>t!==track).forEach(t=>t.stop());
+    if(!track)throw new Error('No display track');
+    if(epoch!==S.epoch||S.pc!==pc||callStage()!=='active'){track.stop();return;}
+    S.screenPending=track;
+    // Stay within a reasonable video resolution for existing WebRTC senders.
+    if(track.applyConstraints)try{await track.applyConstraints({width:{max:1280},height:{max:720},frameRate:{max:24}});}catch{}
+    if(epoch!==S.epoch||S.pc!==pc||track.readyState!=='live'){track.stop();return;}
+    const tx=pc.getTransceivers().find(t=>t.receiver.track.kind==='video');
+    if(!tx)throw new Error('No video sender');
+    await tx.sender.replaceTrack(track);
+    if(epoch!==S.epoch||S.pc!==pc){track.stop();return;}
+    if(track.readyState!=='live'){await tx.sender.replaceTrack(liveTrack('video'));throw new Error('Screen sharing ended');}
+    S.screenPending=null;S.screen=track;
+    track.onended=()=>{if(S.screen===track)stopShare('Screen sharing stopped by your browser.');};
+    // Stop camera capture rather than keeping an unused camera running.
+    const camera=S.local.video;S.local.video=null;if(camera)camera.stop();
+    refreshLocalVideo();sendMediaState();status('Screen sharing is on. Your microphone is independent.','ok');
+  }catch(e){
+    if(track&&S.screen!==track)track.stop();
+    if(epoch===S.epoch&&S.pc===pc){status(e.name==='NotAllowedError'?'Screen sharing canceled or permission denied.':'Could not share this screen. Try a smaller window or another browser.','error');}
+  }finally{if(S.screenPending===track)S.screenPending=null;S.screenBusy=false;update();}
+}
+function stopDevices(){const screen=S.screen,pending=S.screenPending;S.screen=null;S.screenPending=null;if(screen)screen.stop();if(pending&&pending!==screen)pending.stop();for(const k of ['audio','video']){const t=S.local[k];S.local[k]=null;if(t)t.stop();}refreshLocalVideo();}
 async function playRemote(){
   const pc=S.pc;if(!pc)return;
   if(S.remoteVideoStream?.getVideoTracks().length)$('remoteVideo').play().catch(()=>{});
@@ -229,7 +297,7 @@ function declineCall(){if(!S.pending)return;sendPacket({type:'call-decline',id:S
 function onPacket(p){
   if(!p||p.v!==1||typeof p.type!=='string')return;
   if(p.type==='hello'){S.remoteName=normalizeName(p.name);update();return;}
-  if(p.type==='media-state'){S.remoteState={audio:p.audio===true,video:p.video===true};update();return;}
+  if(p.type==='media-state'){S.remoteState={audio:p.audio===true,video:p.video===true,screen:p.video===true&&p.screen===true};update();return;}
   if(p.type==='chat'){if(typeof p.text==='string'&&p.text.trim()&&p.text.length<=2000)addMessage(p.text,false,S.remoteName);return;}
   if(typeof p.id!=='string'||!/^[a-f0-9]{24}$/.test(p.id))return;
   if(p.type==='call-request'){
@@ -268,7 +336,7 @@ function resolveJoin(allow){
 }
 function bindConnection(conn){
   if(S.conn&&S.conn!==conn){conn.close();return;}S.conn=conn;
-  const lost=()=>{if(S.conn!==conn)return;clearTimeout(S.connectTimeout);S.conn=null;S.joinPending=null;const was=S.connected;S.connected=false;S.remoteName='Friend';S.remoteState={audio:false,video:false};endCall(null,false);if(was)addSystem('Your friend left the room.');if(S.role==='guest'){resetRoom('The connection ended. Join again using your invite.');}else{status('Waiting for a friend to join…');network('Room ready','live');update();}};
+  const lost=()=>{if(S.conn!==conn)return;clearTimeout(S.connectTimeout);S.conn=null;S.joinPending=null;const was=S.connected;S.connected=false;S.remoteName='Friend';S.remoteState={audio:false,video:false,screen:false};endCall(null,false);if(was)addSystem('Your friend left the room.');if(S.role==='guest'){resetRoom('The connection ended. Join again using your invite.');}else{status('Waiting for a friend to join…');network('Room ready','live');update();}};
   let opened=false;
   const onOpen=()=>{if(S.conn!==conn||opened)return;opened=true;clearTimeout(S.connectTimeout);
     if(S.role==='host'){
@@ -294,20 +362,24 @@ function bindConnection(conn){
 }
 function extractRoom(value){const raw=value.trim();if(SAFE_CODE.test(raw))return raw;try{const u=new URL(raw);const token=new URLSearchParams(u.hash.slice(1)).get('room');if(token&&SAFE_CODE.test(token))return token;}catch{}return null;}
 function resetRoom(message){
-  if(S.leaving)return;S.leaving=true;clearTimeout(S.connectTimeout);S.epoch++;const peer=S.peer,conn=S.conn;S.peer=null;S.conn=null;S.joinPending=null;S.connected=false;S.ready=false;S.room=null;S.role=null;S.remoteName='Friend';S.remoteState={audio:false,video:false};endCall(null,false);try{conn?.close();peer?.destroy();}catch{}S.leaving=false;network('Offline');update();if(message)status(message);
+  if(S.leaving)return;S.leaving=true;clearTimeout(S.connectTimeout);S.epoch++;const peer=S.peer,conn=S.conn;S.peer=null;S.conn=null;S.joinPending=null;S.connected=false;S.ready=false;S.room=null;S.role=null;S.remoteName='Friend';S.remoteState={audio:false,video:false,screen:false};endCall(null,false);try{conn?.close();peer?.destroy();}catch{}S.leaving=false;network('Offline');update();if(message)status(message);
 }
-function openRoom(role,token,retries=0){
-  if(S.room)return;if(typeof Peer==='undefined'){status('Connection library could not load. Check your internet and reload.','error');return;}
+async function openRoom(role,token,retries=0){
+  if(S.room||S.loadingLibrary||unsupportedHeadset)return;
+  if(typeof Peer==='undefined'){S.loadingLibrary=true;update();network('Loading…','pending');status('Loading the free room connection service…');
+    let ok=false;try{ok=await loadPeerLibrary();}catch{}finally{S.loadingLibrary=false;update();}
+    if(!ok){network('Offline');status('Connection library could not load. Check your internet or content blocker, and try again.','error');return;}
+  }
   if(typeof RTCPeerConnection==='undefined'){status('This browser does not support WebRTC.','error');return;}
   S.room=token;S.role=role;S.ready=false;S.connected=false;clearChat();update();network('Connecting…','pending');status('Connecting to the room service…');
   let peer;try{peer=role==='host'?new Peer(roomPeerId(token),{secure:true,config:config(),debug:0}):new Peer('rift-guest-'+randomHex(),{secure:true,config:config(),debug:0});S.peer=peer;}catch(e){resetRoom();status('Could not create a connection.','error');return;}
-  S.connectTimeout=setTimeout(()=>{if(S.peer===peer&&!S.ready){resetRoom();status('Connection timed out. Check your internet connection.','error');}},25000);
+  S.connectTimeout=setTimeout(()=>{if(S.peer===peer&&!S.ready){resetRoom();status('Connection timed out. Check your internet connection and use the published HTTPS site.','error');}},25000);
   peer.on('open',()=>{if(S.peer!==peer)return;if(S.connected||S.conn){network(S.connected?'Connected':'Connecting…',S.connected?'live':'pending');return;}clearTimeout(S.connectTimeout);if(role==='host'){S.ready=true;network('Room ready','live');status('Room created. Share the four-digit code or invite link with a friend.','ok');addSystem('Room created. Waiting for a friend.');update();}
-    else{const conn=peer.connect(roomPeerId(token),{reliable:true,serialization:'json',metadata:{app:'riftcall',version:2,name:myName()}});S.connectTimeout=setTimeout(()=>{if(S.peer===peer&&!S.connected){resetRoom();status('Could not join. The invite may be expired or the host is offline.','error');}},25000);bindConnection(conn);}
+    else{let conn;try{conn=peer.connect(roomPeerId(token),{reliable:true,serialization:'json',metadata:{app:'riftcall',version:3,name:myName()}});if(!conn)throw new Error('No connection');}catch{resetRoom('Unable to join. Make sure both people use the same updated website and try again.');return;}S.connectTimeout=setTimeout(()=>{if(S.peer===peer&&!S.connected){resetRoom();status('Could not join. Confirm the host is on the same website with the room open, or try another network.','error');}},25000);bindConnection(conn);}
   });
-  peer.on('connection',conn=>{if(S.peer!==peer||role!=='host'||conn.metadata?.app!=='riftcall'||conn.metadata?.version!==2||S.conn){conn.close();return;}S.connectTimeout=setTimeout(()=>{if(S.conn===conn&&!S.connected){S.conn=null;S.joinPending=null;conn.close();status('Waiting for another friend to join.');update();}},25000);bindConnection(conn);});
+  peer.on('connection',conn=>{if(S.peer!==peer||role!=='host'||conn.metadata?.app!=='riftcall'||conn.metadata?.version!==3||S.conn){conn.close();return;}S.connectTimeout=setTimeout(()=>{if(S.conn===conn&&!S.connected){S.conn=null;S.joinPending=null;conn.close();status('Waiting for another friend to join.');update();}},25000);bindConnection(conn);});
   peer.on('disconnected',()=>{if(S.peer!==peer)return;network('Signaling offline','pending');if(!S.connected)status('Room service disconnected. Attempting to reconnect…');try{peer.reconnect();}catch{}});
-  peer.on('error',err=>{if(S.peer!==peer)return;const type=err?.type||'';if(type==='unavailable-id'&&role==='host'&&!S.ready&&retries<5){resetRoom();openRoom('host',randomCode(),retries+1);return;}if(type==='peer-unavailable'){resetRoom();status('Room not found. Ask your friend to create a room and send a fresh link.','error');}else if(S.connected){status('Room service reported a connection issue.','error');}else{resetRoom();status('Could not connect to the signaling service: '+(type||'network error')+'. Try again.','error');}});
+  peer.on('error',err=>{if(S.peer!==peer)return;const type=err?.type||'';if(type==='unavailable-id'&&role==='host'&&!S.ready&&retries<5){resetRoom();openRoom('host',randomCode(),retries+1);return;}if(type==='peer-unavailable'){resetRoom();status('Room not found. Ask your friend to create a fresh four-digit code on the same published website.','error');}else if(S.connected){status('Room service reported a connection issue.','error');}else{resetRoom();status('Could not connect to the signaling service: '+(type||'network error')+'. Try again.','error');}});
   peer.on('close',()=>{if(S.peer===peer)resetRoom('Connection service closed. Create or join again.');});
 }
 async function copyText(value,message){
@@ -321,7 +393,7 @@ function closeDialog(id){const d=$(id);if(typeof d.close==='function')d.close();
 $('create').onclick=()=>openRoom('host',randomCode());$('join').onclick=()=>{const token=extractRoom($('joinCode').value);if(!token){status('Enter a four-digit code (such as 0427) or invite link.','error');return;}openRoom('guest',token);};
 $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click();});
 $('leave').onclick=()=>{endCall(null,true);resetRoom('You left the room.');clearChat();};$('copy').onclick=copyInvite;$('copyCode').onclick=copyCode;$('topInvite').onclick=copyInvite;$('allowJoin').onclick=()=>resolveJoin(true);$('denyJoin').onclick=()=>resolveJoin(false);
-$('mic').onclick=()=>toggleMedia('audio');$('cam').onclick=()=>toggleMedia('video');$('sound').onclick=()=>{if(S.soundBlocked&&S.sound){S.soundBlocked=false;playRemote();update();return;}S.sound=!S.sound;S.soundBlocked=false;$('remoteAudio').muted=!S.sound;if(S.sound)playRemote();update();};
+$('mic').onclick=()=>toggleMedia('audio');$('cam').onclick=()=>toggleMedia('video');$('share').onclick=toggleShare;$('sound').onclick=()=>{if(S.soundBlocked&&S.sound){S.soundBlocked=false;playRemote();update();return;}S.sound=!S.sound;S.soundBlocked=false;$('remoteAudio').muted=!S.sound;if(S.sound)playRemote();update();};
 $('call').onclick=requestCall;$('accept').onclick=acceptCall;$('decline').onclick=declineCall;$('hangup').onclick=()=>endCall('Call ended.',true);
 $('name').addEventListener('input',()=>{try{localStorage.setItem('riftcall-name',$('name').value);}catch{}sendPresence();update();});
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();const text=$('message').value.trim();if(!text||text.length>2000)return;if(sendPacket({type:'chat',text})){addMessage(text,true,myName());$('message').value='';$('message').focus();}});
@@ -330,7 +402,7 @@ $('helpBtn').onclick=()=>openDialog('helpDialog');$('closeHelp').onclick=()=>clo
 window.addEventListener('pagehide',()=>{S.epoch++;stopDevices();try{S.pc?.close();S.peer?.destroy();}catch{}});
 try{$('name').value=localStorage.getItem('riftcall-name')||'';}catch{}
 const invite=new URLSearchParams(location.hash.slice(1)).get('room');if(invite&&SAFE_CODE.test(invite)){$('joinCode').value=invite;status('Invite loaded. Enter your name, then click Join room.','ok');}
-if(/OculusBrowser|Quest|Meta Quest/i.test(navigator.userAgent))$('deviceHint').textContent='Quest: microphone + chat; headset camera availability varies.';
+if(unsupportedHeadset){$('deviceHint').textContent='Open on PC or phone.';status('RiftCall is currently for PC and phone browsers only.','error');}
 if(!window.isSecureContext)status('Open this website over HTTPS to enable camera and microphone.','error');
 update();
 })();
